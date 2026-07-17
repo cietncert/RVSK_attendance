@@ -16,6 +16,8 @@ module.exports = {
   redis: {
     host: process.env.REDIS_HOST,
     port: process.env.REDIS_PORT,
+    // TLS on for managed Redis (rediss://); off for plaintext dev Redis.
+    tls: process.env.REDIS_TLS === 'true',
   },
   auth: {
     baseUrl: process.env.AUTH_API_BASE_URL,

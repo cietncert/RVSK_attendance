@@ -2,10 +2,11 @@ const redis = require("redis");
 const config = require("../config");
 const logger = require("./logger");
 
+const useTls = config.redis.tls;
 const client = redis.createClient({
-  url: `rediss://${config.redis.host}:${config.redis.port}`,
+  url: `${useTls ? "rediss" : "redis"}://${config.redis.host}:${config.redis.port}`,
   socket: {
-    tls: true,
+    tls: useTls,
   },
 });
 client.connect();
