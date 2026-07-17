@@ -4,7 +4,7 @@
   "description": "NVSK API.",
   "main": "app.js",
   "scripts": {
-    "start": "./node_modules/pm2/bin/pm2-runtime server.js",
+    "start": "pm2-runtime server.js",
     "dev": "nodemon server.js",
     "test:assessment": "node assessment/tests/assessment-api.test.js",
     "test:unit": "node --test oauth/tests/"
@@ -31,6 +31,7 @@
     "joi": "^17.13.3",
     "jsonwebtoken": "^8.5.1",
     "pg": "^8.7.3",
+    "pm2": "^7.0.3",
     "rate-limit-redis": "^4.2.0",
     "redis": "^4.0.4",
     "sequelize": "^6.17.0",
