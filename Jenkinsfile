@@ -17,7 +17,7 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                sshagent(credentials: ['node-server-ssh-key']) {
+                sshagent(credentials: ['node-server-ssh']) {
                     sh """
                     ssh -o StrictHostKeyChecking=no nvsk-dev-user@${SERVER} << 'EOF'
                     set -e
