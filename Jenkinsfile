@@ -9,40 +9,41 @@ pipeline {
 
     stages {
 
-        stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
-
         stage('Deploy') {
             steps {
                 sshagent(credentials: ['node-server-ssh']) {
                     sh """
-                    ssh -o StrictHostKeyChecking=no nvsk-dev-user@${SERVER} << 'EOF'
-                    set -e
+ssh -o StrictHostKeyChecking=no nvsk-dev-user@${SERVER} '
+set -e
 
-                    cd ${APP_DIR}
+cd ${APP_DIR}
 
-                    git fetch origin
-                    git checkout ${BRANCH}
-                    git pull origin ${BRANCH}
+git fetch origin
+git pull origin ${BRANCH}
 
-                    docker compose up -d --build --force-recreate
+docker compose up -d --build --force-recreate
 
-                    for i in {1..30}; do
-                        if curl -fs http://localhost:3003/api/ping >/dev/null; then
-                            echo "Application is healthy"
-                            break
-                        fi
-                        echo "Waiting for application..."
-                        sleep 2
-                    done
+healthy=0
 
-                    docker image prune -f
+for i in {1..30}; do
+    if curl -fs http://localhost:3003/api/ping >/dev/null; then
+        echo "Application is healthy"
+        healthy=1
+        break
+    fi
 
-                    EOF
-                    """
+    echo "Waiting for application..."
+    sleep 2
+done
+
+if [ "\$healthy" -ne 1 ]; then
+    echo "Health check failed."
+    exit 1
+fi
+
+docker image prune -f
+'
+"""
                 }
             }
         }
