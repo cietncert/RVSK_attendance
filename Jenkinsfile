@@ -56,9 +56,12 @@ fi
 echo ".env file found."
 
 echo ""
-echo "Building Docker image and recreating container..."
+echo "Stopping existing deployment..."
+docker-compose down || true
 
-docker-compose up -d --build --force-recreate
+echo ""
+echo "Building Docker image and starting container..."
+docker-compose up -d --build
 
 healthy=0
 
