@@ -1,0 +1,195 @@
+{
+	"info": {
+		"name": "RVSK Assessment API v1.0 Documentation",
+		"description": "The RVSK Assessment API offers a standardized pipeline for registering assessment sessions and ingesting student performance data at scale. This document covers RVSK Assessment API v1.0. Version 1.0 currently supports SUMMATIVE and NIPUN assessments with bulk uploads for both Subject-level and LO-level data. Future releases may add more assessment types and fields. Backward-compatible enhancements will be delivered within v1.x, while any breaking changes will be introduced in a new major version (v2) with prior notice and migration guidance.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "oauth_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "assessment_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "stateId",
+			"value": "24",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Register Assessment",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{oauth_token}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"assessment_type\": \"SAT\",\n  \"assessment_name\": \"Summative Assessment Test\",\n  \"academic_year\": \"2024-25\",\n  \"start_date\": \"2024-04-01\",\n  \"end_date\": \"2024-04-30\",\n  \"applicable_medium_codes\": [\"HIN\", \"ENG\", \"GUJ\"],\n  \"percentage_benchmark\": {\n    \"lo_level\": [75.5, 60.0],\n    \"subject_level\": [60, 45, 33]\n  }\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/states/:stateId/assessments/register",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "states", ":stateId", "assessments", "register"],
+					"variable": [
+						{
+							"key": "stateId",
+							"value": "{{stateId}}"
+						}
+					]
+				},
+				"description": "**Endpoint:** POST /api/v1/states/:stateId/assessments/register\n\n**Description:** Registers a new assessment session. Creates an assessment with the provided configuration.\n\n**Headers:**\n- `Authorization` (required): OAuth token must be passed as Bearer token in the Authorization header. Format: `Bearer {{oauth_token}}`\n\n**Path Parameters:**\n- `stateId` (required, string): State ID\n\n**Request Body Schema:**\n\n| Field | Type | Required | Constraints | Description |\n|-------|------|----------|-------------|-------------|\n| assessment_type | string | Yes | max 20 | Assessment type code (e.g., \"SAT\", \"PAT\"). Must exist in assessment_type_master table and be active. |\n| assessment_name | string | Yes | max 100 | Name of the assessment. Validated for SQL injection and XSS. |\n| academic_year | string | Yes | Format: YYYY-YY | Format YYYY-YY (e.g., \"2024-25\"). End year must be start year + 1. |\n| start_date | date | Yes | Format: YYYY-MM-DD | Must be a valid date. |\n| end_date | date | Yes | Format: YYYY-MM-DD | Must be a valid date and after start_date. |\n| applicable_medium_codes | array | Yes | min 1 | Array of medium codes. Each code must be a string with max 20 characters, exist in medium_master table, and be active (is_active = true). |\n| percentage_benchmark | object | No | - | Benchmark configuration object. |\n| percentage_benchmark.lo_level | array | Yes (if percentage_benchmark provided) | min 1, numbers 0-100 | Array of numbers between 0-100. Must be in strictly descending order. |\n| percentage_benchmark.subject_level | array | Yes (if percentage_benchmark provided) | min 1, numbers 0-100 | Array of numbers between 0-100. Must be in strictly descending order. |\n\n**Validations:**\n- Assessment type must exist and be active\n- Academic year must be valid and exist in state_academic_year_master\n- Date range must be within academic year range\n- All medium codes must exist in medium_master\n- No duplicate assessment for same type, academic year, and date range\n- All string fields validated for SQL injection and XSS\n\n**Example cURL Request:**\n```bash\ncurl -X POST \"{{base_url}}/api/v1/states/24/assessments/register\" \\\n  -H \"Authorization: Bearer {{oauth_token}}\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"assessment_type\": \"SAT\",\n    \"assessment_name\": \"Summative Assessment Test\",\n    \"academic_year\": \"2024-25\",\n    \"start_date\": \"2024-04-01\",\n    \"end_date\": \"2024-04-30\",\n    \"applicable_medium_codes\": [\"HIN\", \"ENG\", \"GUJ\"],\n    \"percentage_benchmark\": {\n      \"lo_level\": [75.5, 60.0],\n      \"subject_level\": [60, 45, 33]\n    }\n  }'\n```\n\n**Success Response (200):**\n\n**cURL Response:**\n```bash\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\n  \"status\": \"Registered\",\n  \"assessment_id\": \"SAT_2024-25_20240401_20240430_abc123\",\n  \"message\": \"Assessment registered successfully\"\n}\n```\n\n**JSON Response:**\n```json\n{\n  \"status\": \"Registered\",\n  \"assessment_id\": \"SAT_2024-25_20240401_20240430_abc123\",\n  \"message\": \"Assessment registered successfully\"\n}\n```\n\n**Error Responses:**\n- `400 BAD_REQUEST`: Validation errors (missing fields, invalid format, etc.)\n- `409 CONFLICT`: Duplicate assessment for same type, academic year, and date range\n- `500 SERVER_ERROR`: Internal server error"
+			},
+			"response": []
+		},
+		{
+			"name": "2. Subject Level Upload",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{oauth_token}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"data\": [\n    {\n      \"udise_code\": \"24261105101\",\n      \"grade\": 5,\n      \"gender\": \"M\",\n      \"subject_code\": \"MATH\",\n      \"medium\": \"HIN\",\n      \"count_students_assessed\": 100,\n      \"avg_percent\": 75.5,\n      \"count_students_achieving_benchmark\": [60, 45, 33],\n      \"count_students_absent\": 5\n    }\n  ]\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/states/:stateId/assessments/:assessmentId/upload/subject-level/bulk",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "states", ":stateId", "assessments", ":assessmentId", "upload", "subject-level", "bulk"],
+					"variable": [
+						{
+							"key": "stateId",
+							"value": "{{stateId}}"
+						},
+						{
+							"key": "assessmentId",
+							"value": "{{assessment_id}}"
+						}
+					]
+				},
+				"description": "**Endpoint:** POST /api/v1/states/:stateId/assessments/:assessmentId/upload/subject-level/bulk\n\n**Description:** Uploads subject-level assessment data in bulk. Assessment must be in 'in_progress' status.\n\n**Headers:**\n- `Authorization` (required): OAuth token must be passed as Bearer token in the Authorization header. Format: `Bearer {{oauth_token}}`\n\n**Path Parameters:**\n- `stateId` (required, string): State ID\n- `assessmentId` (required, string): Assessment ID from registration. Must be passed as a path variable in the URL.\n\n**Request Body Schema:**\n\n| Field | Type | Required | Constraints | Description |\n|-------|------|----------|-------------|-------------|\n| data | array | Yes | min 1, max 1000 | Array of subject-level records. |\n| data[].udise_code | string | Yes | max 20 | School UDISE code. Must exist in school table, start with stateId, and be validated for SQL injection and XSS. |\n| data[].grade | integer | Yes | -3 to 12 | Grade level. Must be in assessment_type.allowedGrades if configured. |\n| data[].gender | string | Yes | 'M', 'F', 'T' | Gender code. Valid values: 'M', 'F', 'T'. |\n| data[].subject_code | string | Yes | max 20 | Subject code. Must exist in subject_master table, be active, and be validated for SQL injection and XSS. |\n| data[].medium | string | Yes | max 20 | Medium code. Must be in assessment.applicable_medium_codes and be validated for SQL injection and XSS. |\n| data[].count_students_assessed | integer | Yes | min 1, max 2147483647 | Total number of students assessed. |\n| data[].avg_percent | number | Yes | 0-100 | Average percentage score. |\n| data[].count_students_achieving_benchmark | array | No* | min 1 (if provided) | Array of integers (min 0, max 2147483647). Required if assessment_type.isBenchmarkAllowed=true. Array length must match percentage_benchmark.subject_level length. Sum of all values cannot exceed count_students_assessed. |\n| data[].count_students_absent | integer | Yes | min 0, max 2147483647 | Number of absent students. |\n\n*Required if assessment_type.isBenchmarkAllowed=true\n\n**Validations:**\n- No duplicate combinations (udise_code|grade|gender|subject_code|medium) in single request\n- All UDISE codes must start with stateId\n- Assessment must be active (status = 'in_progress')\n- School UDISE code must exist\n- Subject code must exist and be active\n- Medium code must be in applicable_medium_codes\n- If benchmark is allowed, count_students_achieving_benchmark is required\n- Benchmark array length must match percentage_benchmark.subject_level length\n- Sum of benchmark counts cannot exceed count_students_assessed\n- All string fields validated for SQL injection and XSS\n\n**Example cURL Request:**\n```bash\ncurl -X POST \"{{base_url}}/api/v1/states/24/assessments/{{assessment_id}}/upload/subject-level/bulk\" \\\n  -H \"Authorization: Bearer {{oauth_token}}\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"data\": [\n      {\n        \"udise_code\": \"24261105101\",\n        \"grade\": 5,\n        \"gender\": \"M\",\n        \"subject_code\": \"MATH\",\n        \"medium\": \"HIN\",\n        \"count_students_assessed\": 100,\n        \"avg_percent\": 75.5,\n        \"count_students_achieving_benchmark\": [60, 45, 33],\n        \"count_students_absent\": 5\n      }\n    ]\n  }'\n```\n\n**Success Response (200):**\n\n**cURL Response:**\n```bash\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\n  \"status\": \"Success\",\n  \"message\": \"Subject-level assessment data uploaded successfully\",\n  \"records_processed\": 1,\n  \"records_failed\": 0\n}\n```\n\n**JSON Response:**\n```json\n{\n  \"status\": \"Success\",\n  \"message\": \"Subject-level assessment data uploaded successfully\",\n  \"records_processed\": 1,\n  \"records_failed\": 0\n}\n```\n\n**Error Responses:**\n- `400 BAD_REQUEST`: Validation errors (with index numbers for each error)\n- `403 FORBIDDEN`: Invalid or inactive assessment\n- `404 NOT_FOUND`: Assessment not found\n- `423 invalid_records`: UDISE codes don't start with stateId\n- `500 SERVER_ERROR`: Internal server error"
+			},
+			"response": []
+		},
+		{
+			"name": "3. LO Level Upload",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{oauth_token}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"data\": [\n    {\n      \"udise_code\": \"24261105101\",\n      \"grade\": 5,\n      \"gender\": \"M\",\n      \"subject_code\": \"MATH\",\n      \"medium\": \"HIN\",\n      \"lo_id\": \"LO001\",\n      \"lo_description\": \"Students can solve basic addition problems\",\n      \"avg_percent\": 80.5,\n      \"count_students_achieving_benchmark\": [75.5, 60.0]\n    }\n  ]\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/states/:stateId/assessments/:assessmentId/upload/lo-level/bulk",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "states", ":stateId", "assessments", ":assessmentId", "upload", "lo-level", "bulk"],
+					"variable": [
+						{
+							"key": "stateId",
+							"value": "{{stateId}}"
+						},
+						{
+							"key": "assessmentId",
+							"value": "{{assessment_id}}"
+						}
+					]
+				},
+				"description": "**Endpoint:** POST /api/v1/states/:stateId/assessments/:assessmentId/upload/lo-level/bulk\n\n**Description:** Uploads LO (Learning Outcome) level assessment data in bulk. Subject-level data must exist first for the same combination.\n\n**Headers:**\n- `Authorization` (required): OAuth token must be passed as Bearer token in the Authorization header. Format: `Bearer {{oauth_token}}`\n\n**Path Parameters:**\n- `stateId` (required, string): State ID\n- `assessmentId` (required, string): Assessment ID from registration. Must be passed as a path variable in the URL.\n\n**Request Body Schema:**\n\n| Field | Type | Required | Constraints | Description |\n|-------|------|----------|-------------|-------------|\n| data | array | Yes | min 1, max 1000 | Array of LO-level records. |\n| data[].udise_code | string | Yes | max 20 | School UDISE code. Must exist in school table, start with stateId, and be validated for SQL injection and XSS. |\n| data[].grade | integer | Yes | -3 to 12 | Grade level. Must be in assessment_type.allowedGrades if configured. |\n| data[].gender | string | Yes | 'M', 'F', 'T' | Gender code. Valid values: 'M', 'F', 'T'. |\n| data[].subject_code | string | Yes | max 20 | Subject code. Must exist in subject_master table, be active, and be validated for SQL injection and XSS. |\n| data[].medium | string | Yes | max 20 | Medium code. Must be in assessment.applicable_medium_codes and be validated for SQL injection and XSS. |\n| data[].lo_id | string | No | max 20 | Learning outcome ID. Validated for SQL injection and XSS. |\n| data[].lo_description | string | Yes | max 1000 | Learning outcome description. Validated for SQL injection and XSS. |\n| data[].avg_percent | number | Yes | 0-100 | Average percentage score. |\n| data[].count_students_achieving_benchmark | array | No* | min 1 (if provided) | Array of integers (min 0, max 2147483647). Required if assessment_type.isBenchmarkAllowed=true. Array length must match percentage_benchmark.lo_level length. |\n\n*Required if assessment_type.isBenchmarkAllowed=true\n\n**Validations:**\n- No duplicate combinations (udise_code|grade|gender|subject_code|lo_description|medium) in single request\n- Subject-level data must exist for the combination (udise_code, grade, gender, subject_code, medium)\n- All UDISE codes must start with stateId\n- Assessment must be active (status = 'in_progress')\n- School UDISE code must exist\n- Subject code must exist and be active\n- Medium code must be in applicable_medium_codes\n- If benchmark is allowed, count_students_achieving_benchmark is required\n- Benchmark array length must match percentage_benchmark.lo_level length\n- All string fields validated for SQL injection and XSS\n\n**Example cURL Request:**\n```bash\ncurl -X POST \"{{base_url}}/api/v1/states/24/assessments/{{assessment_id}}/upload/lo-level/bulk\" \\\n  -H \"Authorization: Bearer {{oauth_token}}\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"data\": [\n      {\n        \"udise_code\": \"24261105101\",\n        \"grade\": 5,\n        \"gender\": \"M\",\n        \"subject_code\": \"MATH\",\n        \"medium\": \"HIN\",\n        \"lo_id\": \"LO001\",\n        \"lo_description\": \"Students can solve basic addition problems\",\n        \"avg_percent\": 80.5,\n        \"count_students_achieving_benchmark\": [75.5, 60.0]\n      }\n    ]\n  }'\n```\n\n**Success Response (200):**\n\n**cURL Response:**\n```bash\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\n  \"status\": \"Success\",\n  \"message\": \"LO-level assessment data uploaded successfully\",\n  \"records_processed\": 1,\n  \"records_failed\": 0\n}\n```\n\n**JSON Response:**\n```json\n{\n  \"status\": \"Success\",\n  \"message\": \"LO-level assessment data uploaded successfully\",\n  \"records_processed\": 1,\n  \"records_failed\": 0\n}\n```\n\n**Error Responses:**\n- `400 BAD_REQUEST`: Validation errors (with index numbers for each error)\n- `403 FORBIDDEN`: Invalid or inactive assessment\n- `404 NOT_FOUND`: Assessment not found\n- `423 invalid_records`: UDISE codes don't start with stateId\n- `500 SERVER_ERROR`: Internal server error"
+			},
+			"response": []
+		},
+		{
+			"name": "4. Close Assessment Status",
+			"request": {
+				"method": "PATCH",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{oauth_token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/states/:stateId/assessments/:assessmentId/status",
+					"host": ["{{base_url}}"],
+					"path": ["api", "v1", "states", ":stateId", "assessments", ":assessmentId", "status"],
+					"variable": [
+						{
+							"key": "stateId",
+							"value": "{{stateId}}"
+						},
+						{
+							"key": "assessmentId",
+							"value": "{{assessment_id}}"
+						}
+					]
+				},
+				"description": "**Endpoint:** PATCH /api/v1/states/:stateId/assessments/:assessmentId/status\n\n**Description:** Closes an assessment session by updating its status to 'closed'. Once closed, no further data uploads are allowed.\n\n**Headers:**\n- `Authorization` (required): OAuth token must be passed as Bearer token in the Authorization header. Format: `Bearer {{oauth_token}}`\n\n**Path Parameters:**\n- `stateId` (required, string): State ID\n- `assessmentId` (required, string): Assessment ID from registration. Must be passed as a path variable in the URL.\n\n**Request Body:**\n- No request body allowed. If provided, returns 400 error.\n\n**Validations:**\n- Assessment must exist\n- Assessment must not already be closed\n- Request body must be empty\n\n**Example cURL Request:**\n```bash\ncurl -X PATCH \"{{base_url}}/api/v1/states/24/assessments/{{assessment_id}}/status\" \\\n  -H \"Authorization: Bearer {{oauth_token}}\"\n```\n\n**Success Response (200):**\n\n**cURL Response:**\n```bash\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\n  \"status\": \"Completed\",\n  \"message\": \"Upload session closed successfully.\"\n}\n```\n\n**JSON Response:**\n```json\n{\n  \"status\": \"Completed\",\n  \"message\": \"Upload session closed successfully.\"\n}\n```\n\n**Error Responses:**\n- `400 BAD_REQUEST`: Assessment already closed or request body provided\n- `403 FORBIDDEN`: Invalid assessment\n- `404 NOT_FOUND`: Assessment not found\n- `500 SERVER_ERROR`: Internal server error"
+			},
+			"response": []
+		}
+	]
+}

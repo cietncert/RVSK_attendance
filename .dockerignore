@@ -1,0 +1,28 @@
+# Dependencies — reinstalled in-image via `npm ci` (also avoids shipping the
+# host's arch-specific / root-owned node_modules).
+node_modules
+npm-debug.log*
+
+# Secrets & local credentials — must never be baked into an image.
+.env
+.env.*
+!.env.example
+user_credentials_dev.csv
+*.pem
+
+# VCS & local tooling scratch
+.git
+.gitignore
+.superpowers
+.code-review-graph
+.claude
+
+# Docs / build metadata not needed at runtime
+docs
+Dockerfile
+.dockerignore
+
+# OS / misc
+.DS_Store
+**/.DS_Store
+*.pdf
