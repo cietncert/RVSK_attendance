@@ -2,13 +2,9 @@ pipeline {
     agent any
 
     options {
-        // Show timestamps in Jenkins console output
         timestamps()
-
-        // Prevent multiple deployments from running simultaneously
         disableConcurrentBuilds()
 
-        // Keep only the latest 20 builds and 10 sets of artifacts
         buildDiscarder(logRotator(
             numToKeepStr: '20',
             artifactNumToKeepStr: '10'
@@ -16,57 +12,80 @@ pipeline {
     }
 
     environment {
-        SERVER  = "10.249.160.9"
-        APP_DIR = "/home/nvsk-dev-user/RVSK_attendance"
-        BRANCH  = "dev_attendance"
+        SERVER  = "10.249.96.94"
+        APP_DIR = "/home/nvsk_node_js_user/RVSK_attendance"
+        BRANCH  = "main"
     }
 
     stages {
 
-        stage('Deploy') {
+        stage('Deploy to Production') {
             steps {
                 sshagent(credentials: ['node-server-ssh']) {
+
                     sh """
-ssh -o StrictHostKeyChecking=no nvsk-dev-user@${SERVER} '
+ssh -o StrictHostKeyChecking=no nvsk_node_js_user@${SERVER} << 'EOF'
+
 set -e
 
-echo "=========================================="
-echo "RVSK Attendance Deployment Started"
-echo "=========================================="
+echo "=================================================="
+echo "RVSK Attendance Production Deployment Started"
+echo "=================================================="
 
 cd ${APP_DIR}
 
 echo ""
-echo "Fetching latest code..."
+echo "Fetching latest source code..."
 git fetch origin
-git pull origin ${BRANCH}
+
+git checkout ${BRANCH}
+git reset --hard origin/${BRANCH}
 
 echo ""
-echo "Currently deployed commit:"
+echo "Current deployed commit:"
 git rev-parse --short HEAD
 
 echo ""
-echo "Building and starting Docker container..."
-docker compose up -d --build --force-recreate
+echo "Checking environment file..."
+
+if [ ! -f .env ]; then
+    echo "ERROR: .env file not found."
+    exit 1
+fi
+
+echo ".env file found."
+
+echo ""
+echo "Building Docker image and recreating container..."
+
+docker-compose up -d --build --force-recreate
 
 healthy=0
 
 echo ""
-echo "Performing health check..."
+echo "Waiting for application health..."
 
 for i in {1..30}; do
+
     if curl -fs http://localhost:3003/api/ping >/dev/null; then
         echo "Application is healthy."
         healthy=1
         break
     fi
 
-    echo "Waiting for application... (\$i/30)"
+    echo "Waiting... (\$i/30)"
     sleep 2
+
 done
 
 if [ "\$healthy" -ne 1 ]; then
-    echo "Health check failed."
+    echo ""
+    echo "Application failed health check."
+
+    echo ""
+    echo "Container logs:"
+    docker logs rvsk_attendance --tail 100
+
     exit 1
 fi
 
@@ -79,10 +98,11 @@ echo "Cleaning unused Docker images..."
 docker image prune -f
 
 echo ""
-echo "=========================================="
-echo "Deployment completed successfully."
-echo "=========================================="
-'
+echo "=================================================="
+echo "Production Deployment Completed Successfully"
+echo "=================================================="
+
+EOF
 """
                 }
             }
@@ -90,16 +110,13 @@ echo "=========================================="
     }
 
     post {
+
         success {
-            echo "✅ Deployment completed successfully."
+            echo "✅ Production deployment completed successfully."
         }
 
         failure {
-            echo "❌ Deployment failed."
-
-            script {
-                currentBuild.result = 'FAILURE'
-            }
+            echo "❌ Production deployment failed."
         }
 
         always {
