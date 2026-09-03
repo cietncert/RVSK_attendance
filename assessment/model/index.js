@@ -205,7 +205,7 @@ AssessmentSubjectData.init(
       field: 'grade',
     },
     gender: {
-      type: DataTypes.CHAR(1),
+      type: DataTypes.STRING(2),
       allowNull: false,
       field: 'gender',
     },
@@ -289,7 +289,7 @@ AssessmentLoData.init(
       field: 'grade',
     },
     gender: {
-      type: DataTypes.CHAR(1),
+      type: DataTypes.STRING(2),
       allowNull: false,
       field: 'gender',
     },
@@ -373,7 +373,7 @@ AssessmentSubjectDataHistory.init(
       field: 'grade',
     },
     gender: {
-      type: DataTypes.CHAR(1),
+      type: DataTypes.STRING(2),
       allowNull: false,
       field: 'gender',
     },
@@ -450,7 +450,7 @@ AssessmentLoDataHistory.init(
       field: 'grade',
     },
     gender: {
-      type: DataTypes.CHAR(1),
+      type: DataTypes.STRING(2),
       allowNull: false,
       field: 'gender',
     },

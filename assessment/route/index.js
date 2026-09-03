@@ -151,7 +151,7 @@ const subjectLevelUploadSchema = Joi.object({
     grade: Joi.number().integer().min(-3).max(12)
       .strict()
       .required(),
-    gender: Joi.string().valid('M', 'F', 'T').required(),
+    gender: Joi.string().valid('M', 'F', 'T').optional().allow(null),
     subject_code: Joi.string().required().max(20),
     medium: Joi.string().required().max(20),
     count_students_assessed: Joi.number().integer().min(0).max(2147483647)
@@ -170,6 +170,9 @@ const subjectLevelUploadSchema = Joi.object({
   // eslint-disable-next-line no-restricted-syntax
   for (let i = 0; i < value.data.length; i += 1) {
     const item = value.data[i];
+    if (item.gender === null || item.gender === undefined) {
+      item.gender = 'NA';
+    }
     const combination = `${item.udise_code}|${item.grade}|${item.gender}|${item.subject_code}|${item.medium}`;
     if (combinations.has(combination)) {
       return helper.message(
@@ -208,7 +211,7 @@ const loLevelUploadSchema = Joi.object({
     grade: Joi.number().integer().min(-3).max(12)
       .strict()
       .required(),
-    gender: Joi.string().valid('M', 'F', 'T').required(),
+    gender: Joi.string().valid('M', 'F', 'T').optional().allow(null),
     subject_code: Joi.string().required().max(20),
     medium: Joi.string().required().max(20),
     lo_id: Joi.string().optional().max(20)
@@ -227,6 +230,9 @@ const loLevelUploadSchema = Joi.object({
   // eslint-disable-next-line no-restricted-syntax
   for (let i = 0; i < value.data.length; i += 1) {
     const item = value.data[i];
+    if (item.gender === null || item.gender === undefined) {
+      item.gender = 'NA';
+    }
     const combination = `${item.udise_code}|${item.grade}|${item.gender}|${item.subject_code}|${item.lo_description}|${item.medium}`;
     if (combinations.has(combination)) {
       return helper.message(
