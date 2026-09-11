@@ -112,6 +112,32 @@ const studentAttendanceSchema = Joi.array().items(Joi.object({
     return value;
   });
 
+// A social category field is either a number, or explicitly null — but within one
+// socialCategory object, all four fields must share the same null-ness (all numbers or all null).
+const socialCategoryFieldSchema = Joi.number().integer().min(0).max(1000).allow(null).required();
+
+const socialCategorySchema = Joi.object({
+  General: socialCategoryFieldSchema,
+  SC: socialCategoryFieldSchema,
+  ST: socialCategoryFieldSchema,
+  OBC: socialCategoryFieldSchema,
+})
+  .unknown(false)
+  .optional()
+  .custom((value, helper) => {
+    if (!value) return value;
+    const fields = [value.General, value.SC, value.ST, value.OBC];
+    const nullCount = fields.filter((f) => f === null).length;
+    if (nullCount > 0 && nullCount < 4) {
+      return helper.message(
+        'If any socialCategory field is null, all four fields (General, SC, ST, OBC) must be null.',
+      );
+    }
+    return value;
+  });
+
+const isSocialCategoryNull = (sc) => !!sc && sc.General === null;
+
 // V2 Schema with gender and social category structure
 const studentAttendanceV2Schema = Joi.array().items(Joi.object({
   udiseCode: Joi.string().length(11).required(),
@@ -128,14 +154,7 @@ const studentAttendanceV2Schema = Joi.array().items(Joi.object({
       Transgender: Joi.number().integer().min(0).max(1000).required(),
     }).unknown(false).required(),
 
-    socialCategory: Joi.object({
-      General: Joi.number().integer().min(0).max(1000).required(),
-      SC: Joi.number().integer().min(0).max(1000).required(),
-      ST: Joi.number().integer().min(0).max(1000).required(),
-      OBC: Joi.number().integer().min(0).max(1000).required(),
-    })
-      .unknown(false)
-      .optional(),
+    socialCategory: socialCategorySchema,
   }).required(),
 
   totalAbsent: Joi.object({
@@ -145,14 +164,7 @@ const studentAttendanceV2Schema = Joi.array().items(Joi.object({
       Transgender: Joi.number().integer().min(0).max(1000).required(),
     }).unknown(false).required(),
 
-    socialCategory: Joi.object({
-      General: Joi.number().integer().min(0).max(1000).required(),
-      SC: Joi.number().integer().min(0).max(1000).required(),
-      ST: Joi.number().integer().min(0).max(1000).required(),
-      OBC: Joi.number().integer().min(0).max(1000).required(),
-    })
-      .unknown(false)
-      .optional(),
+    socialCategory: socialCategorySchema,
   }).required(),
 }).custom((value, helper) => {
   const presentHasSC = !!value.totalPresent.socialCategory;
@@ -165,16 +177,26 @@ const studentAttendanceV2Schema = Joi.array().items(Joi.object({
     );
   }
 
-  // Validate totalPresent: sum of social categories = sum of genders
-  if (value.totalPresent.socialCategory) {
-    const genderSum = value.totalPresent.gender.Male 
-      + value.totalPresent.gender.Female 
+  if (presentHasSC && absentHasSC) {
+    const presentIsNull = isSocialCategoryNull(value.totalPresent.socialCategory);
+    const absentIsNull = isSocialCategoryNull(value.totalAbsent.socialCategory);
+    if (presentIsNull !== absentIsNull) {
+      return helper.message(
+        `If socialCategory is null for totalPresent, it must also be null for totalAbsent (and vice versa).`
+      );
+    }
+  }
+
+  // Validate totalPresent: sum of social categories = sum of genders (skipped when null)
+  if (value.totalPresent.socialCategory && !isSocialCategoryNull(value.totalPresent.socialCategory)) {
+    const genderSum = value.totalPresent.gender.Male
+      + value.totalPresent.gender.Female
       + value.totalPresent.gender.Transgender;
-    const socialCategorySum = value.totalPresent.socialCategory.General 
-      + value.totalPresent.socialCategory.SC 
-      + value.totalPresent.socialCategory.ST 
+    const socialCategorySum = value.totalPresent.socialCategory.General
+      + value.totalPresent.socialCategory.SC
+      + value.totalPresent.socialCategory.ST
       + value.totalPresent.socialCategory.OBC;
-    
+
     if (genderSum !== socialCategorySum) {
       return helper.message(
         `For totalPresent: sum of socialCategory (${socialCategorySum}) must equal sum of gender (${genderSum}). ` +
@@ -184,16 +206,16 @@ const studentAttendanceV2Schema = Joi.array().items(Joi.object({
     }
   }
 
-  // Validate totalAbsent: sum of social categories = sum of genders
-  if (value.totalAbsent.socialCategory) {
-    const genderSum = value.totalAbsent.gender.Male 
-      + value.totalAbsent.gender.Female 
+  // Validate totalAbsent: sum of social categories = sum of genders (skipped when null)
+  if (value.totalAbsent.socialCategory && !isSocialCategoryNull(value.totalAbsent.socialCategory)) {
+    const genderSum = value.totalAbsent.gender.Male
+      + value.totalAbsent.gender.Female
       + value.totalAbsent.gender.Transgender;
-    const socialCategorySum = value.totalAbsent.socialCategory.General 
-      + value.totalAbsent.socialCategory.SC 
-      + value.totalAbsent.socialCategory.ST 
+    const socialCategorySum = value.totalAbsent.socialCategory.General
+      + value.totalAbsent.socialCategory.SC
+      + value.totalAbsent.socialCategory.ST
       + value.totalAbsent.socialCategory.OBC;
-    
+
     if (genderSum !== socialCategorySum) {
       return helper.message(
         `For totalAbsent: sum of socialCategory (${socialCategorySum}) must equal sum of gender (${genderSum}). ` +
